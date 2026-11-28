@@ -1,35 +1,7 @@
 
 const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbxFm-CHbgE2nP4txwKxx5BAlAAJbd7Q7ugRNBMIs1X4TNgVYaRewvPmhSI-1Dk9nrCH0w/exec";
 
-// ==========================================
-// CONEXÃO COM SUPABASE - ADEMICRE / AXIOMA
-// ==========================================
 
-const SUPABASE_URL = "https://zbyddbtggwcmqrnjbceo.supabase.co";
-
-const SUPABASE_ANON_KEY = "sb_publishable_jgiA91ESgrE2086sK0mBjQ_4sVQu_LL";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-);
-
-console.log("Cliente Supabase inicializado!");
-async function testarSupabase() {
-    const { data, error } = await supabaseClient.storage
-        .from("PRELETORES")
-        .list();
-
-    if (error) {
-        console.error("Erro na conexão:", error.message);
-        return;
-    }
-
-    console.log("Conexão com Storage funcionando!");
-    console.log("Arquivos encontrados:", data);
-}
-
-testarSupabase();
 
 // =========================================================================
 // CONFIGURAÇÃO DO TAILWIND
@@ -131,27 +103,31 @@ const DEFAULT_REGISTRATIONS = [
 
 let registrations = JSON.parse(localStorage.getItem('axioma_ademicre_regs')) || DEFAULT_REGISTRATIONS;
 
-function saveRegistrations() {
-  localStorage.setItem('axioma_ademicre_regs', JSON.stringify(registrations));
-  renderPublicTiers();
-  updateHeroAvailability();
-  if (isAdminLogged) renderAdminDashboard();
-}
-
+// =========================================================================
+// CONFIGURAÇÃO DOS LOTES - ADEMICRE 2027
+// =========================================================================
+const TIERS = [
+  {
+    id: 'lote1',
+    name: '1º Lote — Individual',
+    price: 180.00,
+    desc: '50 vagas — Acesso integral às plenárias + Credencial',
+    badge: '1º LOTE — 50 VAGAS',
+    available: true
+  },
+  {
+    id: 'lote2',
+    name: '2º Lote — Individual',
+    price: 200.00,
+    desc: 'Acesso integral às plenárias + Credencial',
+    badge: '2º LOTE',
+    available: true
+  
+  }
+];
 // =========================================================================
 // RENDERIZAÇÃO SITE PÚBLICO
 // =========================================================================
-const visibleTiers = TIERS.filter(tier => {
-  if (tier.id === 'lote1') {
-    return lote1Remaining > 0;
-  }
-
-  if (tier.id === 'lote2') {
-    return lote1Remaining === 0;
-  }
-
-  return true;
-});
 
 function updateHeroAvailability() {
   const activeCount = registrations.filter(r => r.status !== 'CANCELADO').length;
