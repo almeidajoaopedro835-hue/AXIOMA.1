@@ -67,12 +67,7 @@ const TOTAL_CAPACITY = 300;
 let activeDiscount = 0;
 let isAdminLogged = false;
 
-const TIERS = [
-  { id: 'lote1', name: '1º Lote — Individual', price: 60.00, desc: 'Acesso integral às plenárias + Credencial', badge: 'MAIS PROCURADO', available: true },
-  { id: 'lote2', name: '2º Lote — Individual', price: 80.00, desc: 'Acesso integral + Apostila impressa', badge: 'DISPONÍVEL', available: true },
-  { id: 'caravana', name: 'Caravana / Liderança', price: 50.00, desc: 'Valor especial para grupos e pastores', badge: 'ESPECIAL', available: true },
-  { id: 'vip', name: 'Apoio & Mentorias', price: 120.00, desc: 'Assento reservado + Kit Axioma completo', badge: 'LIMITADO', available: true }
-];
+
 
 const DEFAULT_REGISTRATIONS = [
   {
@@ -138,6 +133,7 @@ let registrations = JSON.parse(localStorage.getItem('axioma_ademicre_regs')) || 
 
 function saveRegistrations() {
   localStorage.setItem('axioma_ademicre_regs', JSON.stringify(registrations));
+  renderPublicTiers();
   updateHeroAvailability();
   if (isAdminLogged) renderAdminDashboard();
 }
@@ -145,33 +141,17 @@ function saveRegistrations() {
 // =========================================================================
 // RENDERIZAÇÃO SITE PÚBLICO
 // =========================================================================
-function renderPublicTiers() {
-  const grid = document.getElementById('public-tiers-grid');
-  const select = document.getElementById('reg-tier');
-  grid.innerHTML = '';
-  select.innerHTML = '';
+const visibleTiers = TIERS.filter(tier => {
+  if (tier.id === 'lote1') {
+    return lote1Remaining > 0;
+  }
 
-  TIERS.forEach(tier => {
-    grid.innerHTML += `
-      <div class="p-6 rounded-3xl bg-[#03265E] border border-[#0B3A82] hover:border-[#7CC4FA] transition flex flex-col justify-between shadow-lg">
-        <div>
-          <span class="inline-block px-2.5 py-1 rounded-md bg-[#0064B0] text-[#F8F4EA] text-[10px] font-mono font-bold uppercase mb-3">${tier.badge}</span>
-          <h3 class="text-lg font-bold text-[#F8F4EA]">${tier.name}</h3>
-          <p class="text-xs text-[#F8F4EA]/75 mt-1">${tier.desc}</p>
-          <div class="my-5">
-            <span class="text-xs text-[#7CC4FA]">R$</span>
-            <span class="text-3xl font-extrabold text-[#F8F4EA]">${tier.price.toFixed(2).replace('.', ',')}</span>
-          </div>
-        </div>
-        <button onclick="openRegistrationWizard('${tier.id}')" class="w-full py-3 rounded-xl bg-[#F8F4EA] hover:bg-white text-[#011D4B] font-extrabold text-xs uppercase tracking-wider transition">
-          Selecionar Lote
-        </button>
-      </div>
-    `;
+  if (tier.id === 'lote2') {
+    return lote1Remaining === 0;
+  }
 
-    select.innerHTML += `<option value="${tier.id}">${tier.name} — R$ ${tier.price.toFixed(2).replace('.', ',')}</option>`;
-  });
-}
+  return true;
+});
 
 function updateHeroAvailability() {
   const activeCount = registrations.filter(r => r.status !== 'CANCELADO').length;
@@ -241,7 +221,21 @@ function submitRegistration(e) {
   const tierId = document.getElementById('reg-tier').value;
   const tier = TIERS.find(t => t.id === tierId);
   const qty = parseInt(document.getElementById('reg-qty').value) || 1;
+  if (tierId === 'lote1' && qty > getLote1Remaining()) {
+    showToast(
+      `Restam apenas ${getLote1Remaining()} vagas no 1º lote.`,
+      'error'
+    );
+    return;
+  }
 
+  if (tierId === 'lote2' && getLote1Remaining() > 0) {
+    showToast(
+      'O 2º lote ainda não foi liberado.',
+      'error'
+    );
+    return;
+  }
   if (registrations.filter(r => r.status !== 'CANCELADO').length + qty > TOTAL_CAPACITY) {
     showToast('Limite de vagas excedido para este lote.', 'error');
     return;
