@@ -11,7 +11,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body class="antialiased bg-[#011D4B] text-[#F8F4EA] selection:bg-[#0064B0] selection:text-[#F8F4EA]"></body>
+<body class="antialiased bg-[#011D4B] text-[#F8F4EA] selection:bg-[#0064B0] selection:text-[#F8F4EA]">
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -327,7 +327,17 @@
           <span class="text-[11px] font-mono uppercase tracking-widest text-[#7CC4FA]">Inscrição Oficial • Escola de Princípios</span>
           <h3 class="text-xl font-bold text-[#F8F4EA]">Garanta sua Vaga</h3>
         </div>
-        <button onclick="closeModal('modal-register')" class="p-2 rounded-xl bg-[#011D4B] text-[#F8F4EA] hover:bg-[#0064B0] transition">✕</button>
+       
+<button
+  type="button"
+  onclick="closeModal('modal-register')"
+  class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-[#F8F4EA] text-[#011D4B] text-2xl font-bold hover:bg-[#7CC4FA] transition cursor-pointer relative z-50"
+  aria-label="Fechar formulário"
+  title="Fechar formulário"
+>
+  &times;
+</button>
+
       </div>
 
       <form id="registration-form" onsubmit="submitRegistration(event)" class="space-y-4">

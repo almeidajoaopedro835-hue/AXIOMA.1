@@ -124,7 +124,22 @@ const TIERS = [
     available: true
   
   }
-];
+]; 
+
+function getLote1Remaining() {
+  const lote1Inscritos = registrations.filter(r =>
+    r.tierId === 'lote1' && r.status !== 'CANCELADO'
+  ).length;
+
+  return Math.max(0, 50 - lote1Inscritos);
+}
+
+function saveRegistrations() {
+  localStorage.setItem(
+    'axioma_ademicre_regs',
+    JSON.stringify(registrations)
+  );
+}
 // =========================================================================
 // RENDERIZAÇÃO SITE PÚBLICO
 // =========================================================================
@@ -637,5 +652,6 @@ function showToast(msg, type = 'success') {
 }
 
 // Inicialização
-renderPublicTiers();
-updateHeroAvailability();
+document.addEventListener('DOMContentLoaded', function () {
+  updateHeroAvailability();
+});
