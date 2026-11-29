@@ -642,13 +642,7 @@ async function deleteRegistration(code) {
       })
     });
 
-    const result = await response.json();
-
-    if (!result.success) {
-      showToast(result.message || 'Não foi possível excluir a inscrição.', 'error');
-      return;
-    }
-
+   
     registrations = registrations.filter(r => r.code !== code);
 
     saveRegistrations();
