@@ -38,101 +38,75 @@ if (typeof tailwind !== 'undefined') {
 const TOTAL_CAPACITY = 300;
 let activeDiscount = 0;
 let isAdminLogged = false;
-
+let adminToken = null;
 
 
 const DEFAULT_REGISTRATIONS = [
-  {
-    code: 'AXM-2027-001',
-    token: 'TK-98A4F1C2',
-    name: 'Lucas Mendes Oliveira',
-    email: 'lucas.mendes@email.com',
-    phone: '(21) 99812-3456',
-    cpf: '123.456.789-00',
-    church: 'Igreja ADEMICRE Sede',
-    city: 'Queimados / RJ',
-    ministry: 'Liderança / Pastoral',
-    tierId: 'lote1',
-    tierName: '1º Lote — Individual',
-    amount: 60.00,
-    paymentMethod: 'PIX',
-    status: 'APROVADO',
-    checkedIn: true,
-    checkedInAt: '08/05/2027 08:15',
-    createdAt: '20/11/2026'
-  },
-  {
-    code: 'AXM-2027-002',
-    token: 'TK-77B2E9D0',
-    name: 'Mariana Costa Silva',
-    email: 'mariana.costa@email.com',
-    phone: '(21) 99744-1122',
-    cpf: '234.567.890-11',
-    church: 'ADEMICRE Vila Nascente',
-    city: 'Nova Iguaçu / RJ',
-    ministry: 'Louvor & Artes',
-    tierId: 'vip',
-    tierName: 'Apoio & Mentorias',
-    amount: 120.00,
-    paymentMethod: 'CARTAO',
-    status: 'APROVADO',
-    checkedIn: false,
-    checkedInAt: null,
-    createdAt: '21/11/2026'
-  },
-  {
-    code: 'AXM-2027-003',
-    token: 'TK-41C8D3E5',
-    name: 'Gabriel Santos Rocha',
-    email: 'gabriel.rocha@email.com',
-    phone: '(21) 99633-8899',
-    cpf: '345.678.901-22',
-    church: 'Comunidade Vida Nova',
-    city: 'Rio de Janeiro / RJ',
-    ministry: 'Jovens & Adolescentes',
-    tierId: 'lote1',
-    tierName: '1º Lote — Individual',
-    amount: 54.00,
-    paymentMethod: 'PIX',
-    status: 'PENDENTE',
-    checkedIn: false,
-    checkedInAt: null,
-    createdAt: '22/11/2026'
-  }
+ 
 ];
 
 let registrations = JSON.parse(localStorage.getItem('axioma_ademicre_regs')) || DEFAULT_REGISTRATIONS;
 
+
 // =========================================================================
-// CONFIGURAÇÃO DOS LOTES - ADEMICRE 2027
+// CONFIGURAÇÃO DOS LOTES - ADEM​​ICRE 2027
 // =========================================================================
+
 const TIERS = [
   {
     id: 'lote1',
     name: '1º Lote — Individual',
-    price: 180.00,
-    desc: '50 vagas — Acesso integral às plenárias + Credencial',
-    badge: '1º LOTE — 50 VAGAS',
-    available: true
+    price: 200.00,
+    desc: '60 primeiras vagas — Livro + Kit caderno e caneta + Certificado + Café, almoço e lanche',
+    badge: '1º LOTE — 60 VAGAS'
   },
   {
     id: 'lote2',
     name: '2º Lote — Individual',
-    price: 200.00,
-    desc: 'Acesso integral às plenárias + Credencial',
-    badge: '2º LOTE',
-    available: true
-  
+    price: 180.00,
+    desc: 'Kit caderno e caneta + Certificado + Café, almoço e lanche',
+    badge: '2º LOTE — 240 VAGAS'
+  },
+  {
+    id: 'lote3',
+    name: '3º Lote — Individual',
+    price: 180.00,
+    desc: 'Certificado + Café, almoço e lanche',
+    badge: '3º LOTE — 100 VAGAS'
   }
-]; 
+];
 
-function getLote1Remaining() {
-  const lote1Inscritos = registrations.filter(r =>
-    r.tierId === 'lote1' && r.status !== 'CANCELADO'
+// =========================================================================
+// CONTROLE DE VAGAS DOS LOTES
+// =========================================================================
+
+function getTierRemaining(tierId) {
+  const limits = {
+    lote1: 60,
+    lote2: 240,
+    lote3: 100
+  };
+
+  const inscritos = registrations.filter(r =>
+    r.tierId === tierId && r.status !== 'CANCELADO'
   ).length;
 
-  return Math.max(0, 50 - lote1Inscritos);
+  return Math.max(0, (limits[tierId] || 0) - inscritos);
 }
+
+function getActiveTierId() {
+  if (getTierRemaining('lote1') > 0) return 'lote1';
+
+  if (getTierRemaining('lote2') > 0) return 'lote2';
+
+  if (getTierRemaining('lote3') > 0) return 'lote3';
+
+  return null;
+}
+
+// =========================================================================
+// SALVAR INSCRIÇÕES
+// =========================================================================
 
 function saveRegistrations() {
   localStorage.setItem(
@@ -140,29 +114,95 @@ function saveRegistrations() {
     JSON.stringify(registrations)
   );
 }
+
 // =========================================================================
 // RENDERIZAÇÃO SITE PÚBLICO
 // =========================================================================
 
-function updateHeroAvailability() {
-  const activeCount = registrations.filter(r => r.status !== 'CANCELADO').length;
-  const left = Math.max(0, TOTAL_CAPACITY - activeCount);
-  const pct = Math.min(100, Math.round((activeCount / TOTAL_CAPACITY) * 100));
-  document.getElementById('hero-spots-left').textContent = `${left} vagas restantes`;
-  document.getElementById('hero-spots-bar').style.width = `${Math.max(8, pct)}%`;
+function renderPublicTiers() {
+  const container = document.getElementById('public-tiers-grid');
+  if (!container) return;
+
+  const activeTierId = getActiveTierId();
+
+  container.innerHTML = TIERS.map(tier => {
+    const remaining = getTierRemaining(tier.id);
+    const active = tier.id === activeTierId && remaining > 0;
+
+    return `
+      <div class="p-6 rounded-3xl bg-[#03265E] border ${active ? 'border-[#0064B0]' : 'border-[#0B3A82]'} flex flex-col">
+
+        <span class="text-xs font-mono font-bold text-[#7CC4FA]">
+          ${tier.badge}
+        </span>
+
+        <h3 class="text-xl font-bold text-[#F8F4EA] mt-3">
+          ${tier.name}
+        </h3>
+
+        <p class="text-sm text-[#F8F4EA]/75 mt-3 flex-grow">
+          ${tier.desc}
+        </p>
+
+        <p class="text-3xl font-extrabold text-[#7CC4FA] mt-5">
+          R$ ${tier.price.toFixed(2).replace('.', ',')}
+        </p>
+
+        <p class="text-xs text-[#F8F4EA]/70 mt-2">
+          ${active ? remaining + ' vagas disponíveis' : 'Aguardando liberação'}
+        </p>
+
+        <button
+          onclick="openRegistrationWizard('${tier.id}')"
+          ${active ? '' : 'disabled'}
+          class="w-full mt-5 py-3 rounded-xl font-bold text-sm ${active ? 'bg-[#0064B0] hover:bg-[#1A7FD1] text-white' : 'bg-[#011D4B] text-gray-400 cursor-not-allowed'}">
+
+          ${active ? 'GARANTIR MINHA VAGA' : 'LOTE NÃO LIBERADO'}
+
+        </button>
+
+      </div>
+    `;
+  }).join('');
 }
+
 
 // =========================================================================
 // FLUXO DE INSCRIÇÃO & CHECKOUT
 // =========================================================================
-function openRegistrationWizard(tierId = 'lote1') {
-  document.getElementById('reg-tier').value = tierId;
+function openRegistrationWizard(tierId = getActiveTierId() || 'lote1') {
+  const select = document.getElementById('reg-tier');
+  const activeTierId = getActiveTierId();
+
+  if (!activeTierId) {
+    showToast('Todos os lotes estão esgotados.', 'error');
+    return;
+  }
+
+  select.innerHTML = TIERS.map(tier => {
+    const remaining = getTierRemaining(tier.id);
+    const available = tier.id === activeTierId && remaining > 0;
+
+    return `
+      <option value="${tier.id}" ${available ? '' : 'disabled'}>
+        ${tier.name} — ${available ? remaining + ' vagas disponíveis' : 'Aguardando liberação'}
+      </option>
+    `;
+  }).join('');
+
+  select.value = activeTierId;
+
   activeDiscount = 0;
   document.getElementById('reg-coupon').value = '';
   document.getElementById('checkout-discount-badge').classList.add('hidden');
+
   renderParticipantFields();
   updateCheckoutSummary();
+
   document.getElementById('modal-register').classList.remove('hidden');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
 }
 
 function renderParticipantFields() {
@@ -212,36 +252,33 @@ function submitRegistration(e) {
   const tierId = document.getElementById('reg-tier').value;
   const tier = TIERS.find(t => t.id === tierId);
   const qty = parseInt(document.getElementById('reg-qty').value) || 1;
-  if (tierId === 'lote1' && qty > getLote1Remaining()) {
-    showToast(
-      `Restam apenas ${getLote1Remaining()} vagas no 1º lote.`,
-      'error'
-    );
-    return;
-  }
+ const activeTierId = getActiveTierId();
+const remaining = getTierRemaining(tierId);
 
-  if (tierId === 'lote2' && getLote1Remaining() > 0) {
-    showToast(
-      'O 2º lote ainda não foi liberado.',
-      'error'
-    );
-    return;
-  }
+if (tierId !== activeTierId) {
+  showToast('Este lote ainda não está liberado.', 'error');
+  return;
+}
+
+if (qty > remaining) {
+  showToast(
+    `Restam apenas ${remaining} vagas neste lote.`,
+    'error'
+  );
+  return;
+}
   if (registrations.filter(r => r.status !== 'CANCELADO').length + qty > TOTAL_CAPACITY) {
     showToast('Limite de vagas excedido para este lote.', 'error');
     return;
   }
 
   const unitPrice = Number((tier.price * (1 - activeDiscount)).toFixed(2));
-  const baseData = {
-    email: document.getElementById('reg-email').value.trim(),
-    phone: document.getElementById('reg-phone').value.trim(),
-    whats: document.getElementById('reg-whats').value.trim(),
-    church: document.getElementById('reg-church').value.trim(),
-    city: document.getElementById('reg-city').value.trim(),
-    ministry: document.getElementById('reg-ministry').value,
-    paymentMethod: document.getElementById('reg-payment').value
-  };
+ const baseData = {
+  email: document.getElementById('reg-email').value.trim(),
+  phone: document.getElementById('reg-whats').value.trim(),
+  whats: document.getElementById('reg-whats').value.trim(),
+  paymentMethod: document.getElementById('reg-payment').value
+};
 
   const participants = [
     { name: document.getElementById('reg-name').value.trim(), cpf: document.getElementById('reg-cpf').value.trim() }
@@ -264,9 +301,6 @@ function submitRegistration(e) {
       phone: baseData.phone,
       whats: baseData.whats,
       cpf: p.cpf,
-      church: baseData.church,
-      city: baseData.city,
-      ministry: baseData.ministry,
       tierId: tier.id,
       tierName: tier.name,
       amount: unitPrice,
@@ -331,7 +365,6 @@ function openTicketModal(code) {
     <div class="text-sm space-y-1.5 border-b border-[#011D4B]/15 pb-3">
       <p><strong>Participante:</strong> ${reg.name}</p>
       <p><strong>Categoria:</strong> ${reg.tierName}</p>
-      <p><strong>Igreja:</strong> ${reg.church}</p>
       <p><strong>Data:</strong> 08 de Maio de 2027 • 08h30</p>
       <p><strong>Local:</strong> Igreja ADEMICRE — R. Carlos Alberto Raposo, 590</p>
     </div>
@@ -344,9 +377,6 @@ function openTicketModal(code) {
     ` : `
       <div class="p-4 rounded-2xl bg-[#0064B0]/10 border border-[#0064B0] text-center space-y-3">
         <p class="text-xs font-semibold text-[#011D4B]">Pagamento via ${reg.paymentMethod} pendente (R$ ${reg.amount.toFixed(2).replace('.', ',')}). O QR Code oficial será liberado após confirmação.</p>
-        <button onclick="confirmPaymentAction('${reg.code}')" class="w-full py-2.5 rounded-xl bg-[#0064B0] hover:bg-[#011D4B] text-[#F8F4EA] font-bold text-xs transition">
-          Confirmar Pagamento
-        </button>
       </div>
     `}
   `;
@@ -367,16 +397,6 @@ function openTicketModal(code) {
         });
       }
     }, 50);
-  }
-}
-
-function confirmPaymentAction(code) {
-  const reg = registrations.find(r => r.code === code);
-  if (reg) {
-    reg.status = 'APROVADO';
-    saveRegistrations();
-    openTicketModal(code);
-    showToast(`Pagamento de ${reg.code} confirmado! Ingresso emitido.`, 'success');
   }
 }
 
@@ -430,37 +450,101 @@ function handleAdminNavClick() {
 }
 
 
-function loginAdmin(e) {
+
+async function loginAdmin(e) {
   e.preventDefault();
 
   const email = document.getElementById('admin-email-input').value.trim();
   const senha = document.getElementById('admin-pass-input').value;
 
-  const EMAIL_ADMIN = 'admin@ademicre.org.br';
-  const SENHA_ADMIN = 'ademicre2027';
+  try {
+    const response = await fetch(GOOGLE_SHEETS_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'adminLogin',
+        email: email,
+        senha: senha
+      })
+    });
 
-  if (email !== EMAIL_ADMIN || senha !== SENHA_ADMIN) {
-    showToast('E-mail ou senha incorretos.', 'error');
-    return;
+    const result = await response.json();
+
+    if (!result.success || !result.token) {
+      showToast(result.message || 'E-mail ou senha incorretos.', 'error');
+      return;
+    }
+
+    adminToken = result.token;
+    isAdminLogged = true;
+
+    document.getElementById('admin-logged-email').textContent = email;
+    document.getElementById('nav-admin-label').textContent = 'Painel ADM';
+
+    closeModal('modal-admin-login');
+    switchView('admin');
+
+    showToast('Acesso administrativo autorizado!', 'success');
+
+  } catch (error) {
+    console.error('Erro no login administrativo:', error);
+    showToast('Falha ao conectar com o servidor.', 'error');
   }
-
-  isAdminLogged = true;
-
-  document.getElementById('admin-logged-email').textContent = email;
-  document.getElementById('nav-admin-label').textContent = 'Painel ADM';
-
-  closeModal('modal-admin-login');
-
-  switchView('admin');
-
-  showToast('Acesso administrativo autorizado!', 'success');
 }
 
 function logoutAdmin() {
   isAdminLogged = false;
+  adminToken = null;
+
   document.getElementById('nav-admin-label').textContent = 'Área ADM';
+
   switchView('public');
 }
+
+async function confirmPaymentAction(code) {
+  if (!isAdminLogged || !adminToken) {
+    showToast('Sessão administrativa inválida. Faça login novamente.', 'error');
+    logoutAdmin();
+    return;
+  }
+
+  const reg = registrations.find(r => r.code === code);
+
+  if (!reg || reg.status !== 'PENDENTE') {
+    showToast('Inscrição não encontrada ou já processada.', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch(GOOGLE_SHEETS_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'aprovarPagamento',
+        token: adminToken,
+        codigo: code
+      })
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      showToast(result.message || 'Não foi possível aprovar o pagamento.', 'error');
+      return;
+    }
+
+    reg.status = 'APROVADO';
+    saveRegistrations();
+
+    renderAdminDashboard();
+    openTicketModal(code);
+
+    showToast('Pagamento confirmado no servidor!', 'success');
+
+  } catch (error) {
+    console.error('Erro ao aprovar pagamento:', error);
+    showToast('Falha na comunicação com o servidor.', 'error');
+  }
+}
+
 
 function renderAdminDashboard() {
   const approved = registrations.filter(r => r.status === 'APROVADO');
@@ -624,6 +708,10 @@ function exportCSV() {
 // NAVEGAÇÃO & UTILITÁRIOS
 // =========================================================================
 function switchView(view) {
+    if (view === 'admin' && !isAdminLogged) {
+    showToast('Acesso restrito ao administrador.', 'error');
+    return;
+  }
   document.getElementById('view-public').classList.toggle('hidden', view !== 'public');
   document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
   if (view === 'admin') renderAdminDashboard();
@@ -636,9 +724,7 @@ function scrollToSection(id) {
   }, 60);
 }
 
-function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
-}
+
 
 function showToast(msg, type = 'success') {
   const container = document.getElementById('toast-container');
@@ -651,7 +737,9 @@ function showToast(msg, type = 'success') {
   setTimeout(() => el.remove(), 3800);
 }
 
-// Inicialização
+
+ // Inicialização
 document.addEventListener('DOMContentLoaded', function () {
-  updateHeroAvailability();
+  renderPublicTiers();
+
 });
