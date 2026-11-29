@@ -525,7 +525,7 @@ async function confirmPaymentAction(code) {
     });
 
     const result = await response.json();
-
+console.log('RESPOSTA DA EXCLUSÃO:', result);
     if (!result.success) {
       showToast(result.message || 'Não foi possível aprovar o pagamento.', 'error');
       return;
