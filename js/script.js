@@ -224,17 +224,14 @@ function renderParticipantFields() {
 }
 
 function applyCoupon() {
-  const code = document.getElementById('reg-coupon').value.trim().toUpperCase();
-  if (code === 'ADEMICRE10' || code === 'AXIOMA10') {
-    activeDiscount = 0.10;
-    document.getElementById('checkout-discount-badge').classList.remove('hidden');
-    showToast('Cupom aplicado com sucesso (10% OFF)!', 'success');
-  } else {
-    activeDiscount = 0;
-    document.getElementById('checkout-discount-badge').classList.add('hidden');
-    showToast('Cupom inválido ou expirado.', 'error');
-  }
+  activeDiscount = 0;
+
+  document.getElementById('reg-coupon').value = '';
+  document.getElementById('checkout-discount-badge').classList.add('hidden');
+
   updateCheckoutSummary();
+
+  showToast('Não há cupons de desconto disponíveis.', 'error');
 }
 
 function updateCheckoutSummary() {
