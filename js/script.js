@@ -612,6 +612,56 @@ function renderAdminDashboard() {
   renderAdminTable();
 }
 
+async function deleteRegistration(code) {
+  if (!isAdminLogged || !adminToken) {
+    showToast('Sessão administrativa inválida. Faça login novamente.', 'error');
+    logoutAdmin();
+    return;
+  }
+
+  const reg = registrations.find(r => r.code === code);
+
+  if (!reg) {
+    showToast('Inscrição não encontrada.', 'error');
+    return;
+  }
+
+  const confirmar = confirm(
+    `ATENÇÃO!\n\nDeseja realmente excluir a inscrição de ${reg.name} (${reg.code})?\n\nEssa ação também excluirá o registro da planilha e não poderá ser desfeita.`
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const response = await fetch(GOOGLE_SHEETS_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'excluirInscricao',
+        token: adminToken,
+        codigo: code
+      })
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      showToast(result.message || 'Não foi possível excluir a inscrição.', 'error');
+      return;
+    }
+
+    registrations = registrations.filter(r => r.code !== code);
+
+    saveRegistrations();
+    renderAdminDashboard();
+
+    showToast('Inscrição excluída com sucesso!', 'success');
+
+  } catch (error) {
+    console.error('Erro ao excluir inscrição:', error);
+    showToast('Falha na comunicação com o servidor.', 'error');
+  }
+}
+
 function renderAdminTable() {
   const search = (document.getElementById('admin-search')?.value || '').toLowerCase();
   const statusFilter = document.getElementById('admin-filter-status')?.value || 'ALL';
@@ -642,10 +692,12 @@ function renderAdminTable() {
       <td class="py-3 px-3">
         ${r.checkedIn ? `<span class="text-[#7CC4FA] font-semibold">✓ Presente</span>` : `<span class="text-[#F8F4EA]/50">Aguardando</span>`}
       </td>
-      <td class="py-3 px-3 text-right space-x-1">
-        ${r.status === 'PENDENTE' ? `<button onclick="confirmPaymentAction('${r.code}')" class="px-2 py-1 rounded bg-[#0064B0] text-[#F8F4EA] text-[10px] font-bold">Aprovar</button>` : ''}
-        <button onclick="openTicketModal('${r.code}')" class="px-2 py-1 rounded bg-[#F8F4EA]/15 text-[#F8F4EA] text-[10px] font-bold">Ingresso</button>
-      </td>
+      
+<td class="py-3 px-3 text-right space-x-1">
+  ${r.status === 'PENDENTE' ? `<button onclick="confirmPaymentAction('${r.code}')" class="px-2 py-1 rounded bg-[#0064B0] text-[#F8F4EA] text-[10px] font-bold">Aprovar</button>` : ''}
+  <button onclick="openTicketModal('${r.code}')" class="px-2 py-1 rounded bg-[#F8F4EA]/15 text-[#F8F4EA] text-[10px] font-bold">Ingresso</button>
+  <button onclick="deleteRegistration('${r.code}')" class="px-2 py-1 rounded bg-red-700 hover:bg-red-600 text-white text-[10px] font-bold">Excluir</button>
+</td>
     </tr>
   `).join('');
 }
